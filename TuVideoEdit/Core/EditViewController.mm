@@ -37,8 +37,6 @@ using namespace std;
 {
     int64_t currentVideoPts;
     int lastSeekRow;
-    int decodedStartRow;
-    int decodedEndRow;
     PreviewDecoder *previewDecoder;
     TimeLineDecoder *timeLineDecoder;
     ExportVideo *exportVideo;
@@ -65,8 +63,6 @@ using namespace std;
     });
     
     timeLineDecoder = new TimeLineDecoder(inputFileName);
-    decodedStartRow = 0;
-    decodedEndRow = 10;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
         self->timeLineDecoder->videoDecode(0, 10, [weakSelf](int startRow, int endRow) -> void {
             [weakSelf refreshCellsWithStart:startRow end:endRow];
