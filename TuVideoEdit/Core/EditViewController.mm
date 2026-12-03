@@ -31,6 +31,7 @@ using namespace std;
 @property (nonatomic, strong) GLKView *displayView;
 @property (nonatomic, weak) UIButton *playBtn;
 @property (nonatomic, strong) EditToolBar *editToolBar;
+@property (nonatomic, strong) NSCache *imageCache;
 @end
 
 @implementation EditViewController
@@ -48,6 +49,8 @@ using namespace std;
     [super viewDidLoad];
     
     [self setupView];
+    
+    self.imageCache = [[NSCache alloc] init];
     
     __weak EditViewController *weakSelf = self;
     
@@ -210,14 +213,22 @@ using namespace std;
 
 - (__kindof UICollectionViewCell *)collectionView:(UICollectionView *)collectionView cellForItemAtIndexPath:(NSIndexPath *)indexPath {
     ThumbCell *cell = [collectionView dequeueReusableCellWithReuseIdentifier:@"thumbCell" forIndexPath:indexPath];
+    cell.thumbImgView.image = [self getImage:(int)indexPath.row];
     return cell;
 }
 
-- (void)collectionView:(UICollectionView *)collectionView willDisplayCell:(UICollectionViewCell *)cell forItemAtIndexPath:(NSIndexPath *)indexPath {
-    AVFrame *display_frame = timeLineDecoder->frameForIndex((int)indexPath.row);
-    if (display_frame) {
-        ((ThumbCell *)cell).thumbImgView.image = [self imageFromAVFrame:display_frame];
+- (UIImage *)getImage:(int)row {
+    UIImage *image = [self.imageCache objectForKey:@(row)];
+    if (image) {
+        return image;
     }
+    
+    AVFrame *display_frame = timeLineDecoder->frameForIndex(row);
+    if (display_frame) {
+        image = [self imageFromAVFrame:display_frame];
+        [self.imageCache setObject:image forKey:@(row)];
+    }
+    return image;
 }
 
 - (void)scrollViewDidScroll:(UIScrollView *)scrollView {
