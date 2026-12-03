@@ -29,6 +29,8 @@ void TimeLineDecoder::videoDecode(int startRow, int endRow, std::function<void(i
     avcodec_flush_buffers(forwardVideodecCtx);
     av_packet_unref(forwardVideoPkt);
     
+    latestStartRow = startRow;
+    int tempStartRow = startRow;
     int currentRow = startRow;
     int count = 0;
 //    int lastStartRow = startRow;
@@ -39,11 +41,8 @@ void TimeLineDecoder::videoDecode(int startRow, int endRow, std::function<void(i
         goto end;
     }
     
-    // 重置
-    stop = false;
-    
     while (1) {
-        if (stop) { break;}
+        if (latestStartRow != tempStartRow) { break;}
         ret = av_read_frame(forwardVideoifmt, forwardVideoPkt);
         if (ret < 0) {
             break;
@@ -58,7 +57,7 @@ void TimeLineDecoder::videoDecode(int startRow, int endRow, std::function<void(i
             }
             
             while (ret >= 0) {
-                if (stop) { break;}
+                if (latestStartRow != tempStartRow) { break;}
                 AVFrame *videodec_frame = av_frame_alloc();
                 ret = avcodec_receive_frame(forwardVideodecCtx, videodec_frame);
                 if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) {
@@ -87,7 +86,7 @@ void TimeLineDecoder::videoDecode(int startRow, int endRow, std::function<void(i
                     av_frame_free(&videodec_frame);
                 }
                 
-                if (isFinish) {
+                if (isFinish && latestStartRow == tempStartRow) {
                     if (reloadBlock) {
                         reloadBlock(startRow, endRow);
                     }

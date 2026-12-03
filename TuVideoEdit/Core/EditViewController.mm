@@ -249,12 +249,10 @@ using namespace std;
     __weak EditViewController *weakSelf = self;
     
     if (seekRow != lastSeekRow) {
-        self->previewDecoder->stop = true;
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
             self->previewDecoder->videoPreviewDecode(seekRow);
         });
         
-        self->timeLineDecoder->stop = true;
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0), ^{
             self->timeLineDecoder->videoDecode(seekRow, min(seekRow + 10, 241), [weakSelf](int startRow, int endRow) -> void {
                 [weakSelf refreshCellsWithStart:startRow end:endRow];

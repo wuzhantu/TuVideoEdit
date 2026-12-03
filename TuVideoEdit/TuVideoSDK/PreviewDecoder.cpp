@@ -93,6 +93,9 @@ void PreviewDecoder::videoPreviewDecode(int previewRow) {
     av_packet_unref(previewVideoPkt);
     avcodec_flush_buffers(previewVideodecCtx);
     
+    latestPreviewRow = previewRow;
+    int tempPreviewRow = previewRow;
+    
     int ret;
     
     if (seekRow != previewRow) {
@@ -105,11 +108,8 @@ void PreviewDecoder::videoPreviewDecode(int previewRow) {
         goto end;
     }
     
-    // 重置
-    stop = false;
-    
     while (seekRow == previewRow) {
-        if (stop) { break;}
+        if (latestPreviewRow != tempPreviewRow) { break;}
         ret = av_read_frame(previewVideoifmt, previewVideoPkt);
         if (ret < 0) {
             break;
@@ -123,7 +123,7 @@ void PreviewDecoder::videoPreviewDecode(int previewRow) {
             }
             
             while (ret >= 0 && seekRow == previewRow) {
-                if (stop) { break;}
+                if (latestPreviewRow != tempPreviewRow) { break;}
                 AVFrame *videodec_frame = av_frame_alloc();
                 ret = avcodec_receive_frame(previewVideodecCtx, videodec_frame);
                 if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) {
@@ -135,7 +135,7 @@ void PreviewDecoder::videoPreviewDecode(int previewRow) {
                     goto end;
                 }
                 
-                if (videodec_frame->pts == previewRow * videoFrameDuration) {
+                if (videodec_frame->pts == previewRow * videoFrameDuration && latestPreviewRow == tempPreviewRow) {
                     renderVideoBlock(videodec_frame);
                     goto end;
                 } else {
