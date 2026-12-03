@@ -32,6 +32,7 @@ public:
     unordered_map<int, AVFrame *> frameMap;
     int videoFrameDuration;
     const char *inputFileName;
+    bool stop = false;
     
     TimeLineDecoder(const char *inputFileName);
     void videoDecode(int startRow, int endRow, std::function<void(int, int)>reloadBlock);

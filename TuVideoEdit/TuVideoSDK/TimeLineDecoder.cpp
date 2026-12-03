@@ -39,8 +39,11 @@ void TimeLineDecoder::videoDecode(int startRow, int endRow, std::function<void(i
         goto end;
     }
     
+    // 重置
+    stop = false;
+    
     while (1) {
-        
+        if (stop) { break;}
         ret = av_read_frame(forwardVideoifmt, forwardVideoPkt);
         if (ret < 0) {
             break;
@@ -55,7 +58,7 @@ void TimeLineDecoder::videoDecode(int startRow, int endRow, std::function<void(i
             }
             
             while (ret >= 0) {
-                
+                if (stop) { break;}
                 AVFrame *videodec_frame = av_frame_alloc();
                 ret = avcodec_receive_frame(forwardVideodecCtx, videodec_frame);
                 if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) {

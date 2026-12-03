@@ -239,48 +239,23 @@ using namespace std;
         [self.displayLink setPaused:true];
     }
     
+    __weak EditViewController *weakSelf = self;
+    
     if (seekRow != lastSeekRow) {
+        self->previewDecoder->stop = true;
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
             self->previewDecoder->videoPreviewDecode(seekRow);
         });
+        
+        self->timeLineDecoder->stop = true;
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0), ^{
+            self->timeLineDecoder->videoDecode(seekRow, min(seekRow + 10, 241), [weakSelf](int startRow, int endRow) -> void {
+                [weakSelf refreshCellsWithStart:startRow end:endRow];
+            });
+        });
     }
+    
     lastSeekRow = seekRow;
-    
-    __weak EditViewController *weakSelf = self;
-    
-    // 当前位置离已解码区间的左边界不到 60 格，而且左边还没到 0。于是再往左解 30 格，范围是 [decodedStartRow - 30, decodedStartRow - 1]，解完把左边界左移 30。
-    if (seekRow - decodedStartRow < 60 && decodedStartRow > 0) {
-        int start = MAX(self->decodedStartRow - 30, 0);
-        int end = decodedStartRow - 1;
-        if (start > end) {
-            return;
-        }
-
-        dispatch_async(dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0), ^{
-            self->timeLineDecoder->videoDecode(start, end, [weakSelf](int startRow, int endRow) -> void {
-                [weakSelf refreshCellsWithStart:startRow end:endRow];
-            });
-        });
-
-        decodedStartRow = MAX(self->decodedStartRow - 30, 0);
-    }
-
-    // 当前位置离已解码区间的右边界不到 60 格，而且右边还没到最后一格。于是再往右解 30 格，范围是 [decodedEndRow + 1, decodedEndRow + 30]，上限 241，然后把右边界右移 30。
-    if (decodedEndRow - seekRow < 60 && decodedEndRow < 241) {
-        int start = self->decodedEndRow + 1;
-        int end = MIN(self->decodedEndRow + 30, 241);
-        if (start > end) {
-            return;
-        }
-
-        dispatch_async(dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0), ^{
-            self->timeLineDecoder->videoDecode(start, end, [weakSelf](int startRow, int endRow) -> void {
-                [weakSelf refreshCellsWithStart:startRow end:endRow];
-            });
-        });
-
-        decodedEndRow = MIN(self->decodedEndRow + 30, 241);
-    }
 }
 
 - (UIImage *)imageFromAVFrame:(AVFrame *)frame {

@@ -74,6 +74,7 @@ public:
     SwrContext *pswr;
     int outChanel;
     std::function<void(AVFrame *)>renderVideoBlock;
+    bool stop = false;
     
 #ifdef __ANDROID__
     SLObjectItf engineObject = NULL;
