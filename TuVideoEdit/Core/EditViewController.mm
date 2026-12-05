@@ -236,8 +236,8 @@ using namespace std;
     CGFloat offsetX = self.thumbCollectionView.contentOffset.x;
     CGFloat screenWidth = UIScreen.mainScreen.bounds.size.width;
     int num = 8;
-    CGFloat itemWidth = screenWidth / (CGFloat)num;
-    int seekRow = (int)offsetX / itemWidth;
+    CGFloat itemWidth = ceil(screenWidth / (CGFloat)num);
+    int seekRow = (int)(offsetX / itemWidth);
     previewDecoder->seekRow = seekRow;
     
     if (!self.playBtn.selected) {
